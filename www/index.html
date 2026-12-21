@@ -2,406 +2,832 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARISE — RPG Life-OS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>ARISE — System HUD</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#070912" />
+  <meta name="theme-color" content="#050711" />
   <style>
     :root {
-      --bg: #070912;
-      --card: #101629;
-      --card2: #0b1020;
-      --accent: #38bdf8;
-      --accent2: #a855f7;
+      --bg: #050711;
+      --panel: rgba(13, 20, 40, 0.94);
+      --panel2: rgba(8, 13, 28, 0.96);
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --violet: #a855f7;
       --ok: #22c55e;
-      --warn: #f59e0b;
       --danger: #ef4444;
-      --text: #eef4ff;
-      --muted: #93a4c7;
-      --line: rgba(255,255,255,0.1);
+      --text: #f1f5ff;
+      --muted: #8fa3c8;
+      --line: rgba(56, 189, 248, 0.25);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px 14px 92px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    h1, h2, h3 { margin: 0 0 8px; }
-    h1 { font-size: 20px; }
-    h2 { font-size: 16px; }
-    p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(34,211,238,0.16), transparent 42%),
+        radial-gradient(circle at 90% 15%, rgba(168,85,247,0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .app { width: 100%; max-width: 100%; padding: 14px 14px 98px; }
+    .hud {
+      position: relative; width: 100%; max-width: 100%;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px; overflow: hidden;
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.08), inset 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .hud::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), transparent);
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; min-width: 0; }
+    .top-row > * { min-width: 0; }
+    .rank-tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--cyan); background: rgba(34,211,238,0.12); border: 1px solid rgba(34,211,238,0.35);
+    }
+    h1 { margin: 8px 0 2px; font-size: 21px; letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+    h2 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan); }
+    p { margin: 0 0 8px; font-size: 13px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+    small { color: var(--muted); display: block; margin-bottom: 4px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .stat-box {
+      min-width: 0; background: var(--panel2); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 8px; text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 800; color: var(--text); }
+    .stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .bar-bg { width: 100%; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width .25s ease; }
+    .stack { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; }
+    .row { display: flex; gap: 8px; width: 100%; min-width: 0; align-items: center; }
     input, select, textarea, button {
-      border-radius: 10px; border: 1px solid var(--line);
-      padding: 10px 12px; background: var(--card2); color: var(--text); font-size: 14px;
+      width: 100%; max-width: 100%; min-width: 0; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14); background: var(--panel2); color: var(--text);
+      padding: 11px 12px; font-size: 14px;
     }
-    textarea { width: 100%; min-height: 76px; resize: vertical; }
-    button { background: var(--accent); color: #041018; font-weight: 700; border: none; cursor: pointer; }
-    button.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
-    button.danger { background: var(--danger); color: #fff; }
+    textarea { min-height: 82px; resize: vertical; }
+    input[type="file"] { font-size: 12px; padding: 9px; }
+    button {
+      width: auto; flex: 1 1 0;
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #03101a; font-weight: 800; border: none; cursor: pointer; letter-spacing: 0.03em;
+    }
+    button.shrink { flex: 0 0 auto; width: auto; }
+    button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
     button.ok { background: var(--ok); color: #052010; }
-    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.14); color: var(--accent); font-size: 12px; font-weight: 700; }
-    .bar-wrap { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 6px; }
-    .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s ease; }
-    .task { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #090d1b; border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 8px 4px; z-index: 20; }
-    .nav button { background: transparent; color: var(--muted); font-size: 11px; padding: 6px 4px; }
-    .nav button.active { color: var(--accent); }
-    .hidden { display: none; }
-    .modal { position: fixed; inset: 0; background: rgba(3,5,12,0.94); z-index: 50; padding: 18px; overflow: auto; }
-    img.preview { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
+    button.danger { background: var(--danger); color: #fff; }
+    .quest {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .quest:last-child { border-bottom: none; }
+    .quest > div { min-width: 0; flex: 1 1 auto; }
+    .q-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .q-meta { font-size: 11px; color: var(--cyan); margin-top: 2px; }
+    .q-done { text-decoration: line-through; opacity: 0.55; }
+    .q-item {
+      padding: 9px 10px; border-radius: 10px; background: var(--panel2);
+      border: 1px solid rgba(255,255,255,0.07); font-size: 12px; color: var(--text);
+      margin-bottom: 7px; overflow-wrap: anywhere;
+    }
+    img.media-prev {
+      width: 100%; max-height: 220px; object-fit: cover;
+      border-radius: 12px; border: 1px solid var(--line); margin-top: 6px;
+    }
+    .dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      background: rgba(5, 8, 19, 0.96); border-top: 1px solid var(--line);
+      padding: 6px 4px calc(10px + env(safe-area-inset-bottom));
+    }
+    .dock button {
+      width: 100%; min-width: 0; background: transparent; color: var(--muted);
+      font-size: 10px; font-weight: 700; padding: 6px 2px; border-radius: 8px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dock button.active { color: var(--cyan); background: rgba(34,211,238,0.12); }
+    .hidden { display: none !important; }
+    .modal {
+      position: fixed; inset: 0; z-index: 60; background: rgba(3, 6, 15, 0.96);
+      padding: 16px; overflow-y: auto; overflow-x: hidden;
+    }
   </style>
 </head>
 <body>
-  <section id="tab-home">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <div>
-          <span class="pill" id="rankBadge">RANK E · LVL 1</span>
-          <h1 id="titleText" style="margin-top:6px;">ARISE HUNTER</h1>
+  <div class="app">
+    <section id="view-status">
+      <div class="hud">
+        <div class="top-row">
+          <div>
+            <span class="rank-tag" id="hudRank">RANK E · LVL 1</span>
+            <h1 id="hudName">SHADOW MONARCH</h1>
+          </div>
+          <button class="secondary shrink" style="padding:9px 12px;" onclick="openAlarm()">Alarm Test</button>
         </div>
-        <button class="ghost" onclick="openAlarm('manual')">Test 2-Stage Alarm</button>
-      </div>
-      <p id="xpMeta">0 / 100 XP · Streak: 0 days</p>
-      <div class="bar-wrap"><div id="xpBar" class="bar" style="width:0%"></div></div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <h2>Daily Quests</h2>
-        <input type="date" id="datePicker" onchange="render()" />
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <input id="questTitle" placeholder="Quest title..." style="flex:1;min-width:160px;" />
-        <input id="questXp" type="number" value="30" min="5" style="width:76px;" />
-        <button onclick="addQuest()">Add</button>
-      </div>
-      <div id="questList" style="margin-top:10px;"></div>
-    </div>
-
-    <div class="card">
-      <h2>75% Challenge Tracker</h2>
-      <p id="rule75Text">Completion: 0%</p>
-      <div class="bar-wrap"><div id="rule75Bar" class="bar" style="width:0%"></div></div>
-    </div>
-  </section>
-
-  <section id="tab-alarm" class="hidden">
-    <div class="card">
-      <h2>2-Stage Alarm & Custom Assets</h2>
-      <p>Stage 1: Quote + Motivation Image/Audio → Stage 2: Accountability Question.</p>
-      <div class="grid2">
-        <div>
-          <label><small>Alarm Time</small></label>
-          <input type="time" id="alarmTime" value="06:00" style="width:100%;" />
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val" id="statXp">0</div><div class="stat-lbl">Total XP</div></div>
+          <div class="stat-box"><div class="stat-val" id="statStreak">0d</div><div class="stat-lbl">Streak</div></div>
+          <div class="stat-box"><div class="stat-val" id="stat75">0%</div><div class="stat-lbl">75% Rule</div></div>
         </div>
-        <div>
-          <label><small>Question Pool</small></label>
-          <select id="qCountSelect" style="width:100%;" onchange="render()">
-            <option value="200">200 Bank Questions</option>
-            <option value="custom">Custom Questions Only</option>
-          </select>
+        <div style="margin-top:10px;">
+          <div class="top-row"><small id="xpLabel">0 / 100 XP to next level</small><small id="ruleLabel">NEED 75%</small></div>
+          <div class="bar-bg"><div id="xpBar" class="bar-fill"></div></div>
         </div>
       </div>
-      <div style="margin-top:8px;">
-        <label><small>Motivation Quote</small></label>
-        <textarea id="alarmQuote">Arise. Excuses do not build ranks.</textarea>
-      </div>
-      <div class="grid2" style="margin-top:8px;">
-        <div>
-          <label><small>Custom Image</small></label>
-          <input type="file" accept="image/*" onchange="loadMedia(event,'imageData')" />
+
+      <div class="hud">
+        <div class="top-row" style="align-items:center;">
+          <h2 style="margin:0;">Daily Quests</h2>
+          <input type="date" id="dateInput" style="width:auto;padding:7px 10px;font-size:12px;" onchange="render()" />
         </div>
-        <div>
-          <label><small>Custom Audio</small></label>
-          <input type="file" accept="audio/*" onchange="loadMedia(event,'audioData')" />
+        <div class="stack" style="margin-top:10px;">
+          <input id="qTitle" placeholder="Enter quest (e.g., 2h DSA, 50 pushups)" />
+          <div class="row">
+            <input id="qXp" type="number" min="5" value="30" placeholder="XP" />
+            <button onclick="addQuest()">+ Add Quest</button>
+          </div>
+        </div>
+        <div id="questList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="view-alarm" class="hidden">
+      <div class="hud">
+        <h2>2-Stage Alarm Config</h2>
+        <p>Part 3 will attach full media preview, audio playback, and alarm trigger.</p>
+        <div id="alarmMount" class="stack"></div>
+      </div>
+    </section>
+
+    <section id="view-bank" class="hidden">
+      <div class="hud">
+        <h2>200 Accountability Questions</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="customQ" placeholder="Add your own question..." />
+          <button class="shrink" onclick="addCustomQuestion()">Add</button>
+        </div>
+        <input id="searchQ" placeholder="Search 200 questions..." oninput="renderBank()" style="margin-bottom:10px;" />
+        <div id="bankList"></div>
+      </div>
+    </section>
+
+    <section id="view-rank" class="hidden">
+      <div class="hud">
+        <h2>Hunter Identity & Leveling</h2>
+        <div class="stack">
+          <div><small>Hunter Name</small><input id="cfgName" /></div>
+          <div><small>XP Required Per Level</small><input id="cfgXpStep" type="number" min="20" value="100" /></div>
+          <button onclick="saveIdentity()">Save Identity</button>
         </div>
       </div>
-      <img id="imgPreview" class="preview hidden" alt="Motivation" />
-      <div class="row" style="margin-top:10px;">
-        <button onclick="saveAlarmSettings()">Save Alarm</button>
-        <button class="ghost" onclick="openAlarm('manual')">Trigger Now</button>
-      </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>Add Custom Question</h2>
-      <div class="row">
-        <input id="customQInput" placeholder="Write accountability question..." style="flex:1;min-width:180px;" />
-        <button onclick="addCustomQ()">Add Q</button>
+    <section id="view-data" class="hidden">
+      <div class="hud">
+        <h2>Backup & Recovery</h2>
+        <p>Export JSON before uninstalling or switching phones.</p>
+        <div class="stack">
+          <button onclick="exportBackup()">Export JSON Backup</button>
+          <label class="secondary" style="display:block;text-align:center;padding:11px;border-radius:10px;cursor:pointer;">
+            Import JSON Backup
+            <input type="file" accept="application/json" class="hidden" onchange="importBackup(event)" />
+          </label>
+          <button class="danger" onclick="resetData()">Factory Reset</button>
+        </div>
       </div>
-      <p id="qBankCount" style="margin-top:8px;"></p>
-    </div>
-  </section>
-
-  <section id="tab-rank" class="hidden">
-    <div class="card">
-      <h2>Custom Identity & Leveling</h2>
-      <div class="grid2">
-        <input id="hunterName" placeholder="Hunter Name" />
-        <input id="xpPerLevel" type="number" min="20" value="100" placeholder="XP per Level" />
-      </div>
-      <div class="row" style="margin-top:10px;">
-        <button onclick="saveIdentity()">Save Settings</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="tab-backup" class="hidden">
-    <div class="card">
-      <h2>Backup & Restore</h2>
-      <p>Export JSON before uninstalling or switching devices.</p>
-      <div class="row">
-        <button onclick="exportJson()">Export JSON</button>
-        <label class="ghost" style="padding:10px 12px;border-radius:10px;cursor:pointer;">
-          Import JSON <input type="file" accept="application/json" style="display:none;" onchange="importJson(event)" />
-        </label>
-        <button class="danger" onclick="resetAll()">Reset All</button>
-      </div>
-    </div>
-  </section>
-
-  <div id="alarmModal" class="modal hidden">
-    <div class="card">
-      <span class="pill" id="alarmStagePill">STAGE 1 · QUOTE</span>
-      <h2 id="alarmHeading" style="margin-top:8px;">WAKE UP</h2>
-      <p id="alarmQuoteBox" style="color:var(--text);font-size:15px;"></p>
-      <img id="modalImg" class="preview hidden" alt="Quote visual" />
-      <audio id="modalAudio" controls class="hidden" style="width:100%;margin-top:8px;"></audio>
-      <div id="stage2Box" class="hidden" style="margin-top:10px;">
-        <p id="modalQuestion" style="color:var(--accent);font-weight:700;"></p>
-        <textarea id="modalAnswer" placeholder="Write your honest answer to dismiss..."></textarea>
-      </div>
-      <div class="row" style="margin-top:12px;">
-        <button id="stageBtn" class="ok" onclick="nextAlarmStage()">Proceed to Question</button>
-        <button class="ghost" onclick="snoozeAlarm()">Snooze 5m</button>
-      </div>
-    </div>
+    </section>
   </div>
 
-  <nav class="nav">
-    <button id="nav-home" class="active" onclick="switchTab('home')">Quests</button>
-    <button id="nav-alarm" onclick="switchTab('alarm')">Alarm</button>
-    <button id="nav-rank" onclick="switchTab('rank')">Rank</button>
-    <button id="nav-backup" onclick="switchTab('backup')">Backup</button>
+  <div id="alarmModal" class="modal hidden"></div>
+
+  <nav class="dock">
+    <button id="tab-status" class="active" onclick="setTab('status')">Status</button>
+    <button id="tab-alarm" onclick="setTab('alarm')">Alarm</button>
+    <button id="tab-bank" onclick="setTab('bank')">200 Qs</button>
+    <button id="tab-rank" onclick="setTab('rank')">Rank</button>
+    <button id="tab-data" onclick="setTab('data')">Data</button>
   </nav>
 
   <script>
-    const STORAGE_KEY = "arise_life_os_v1";
-    const BANK_200 = Array.from({ length: 200 }, (_, i) => [
-      "What is the #1 task you must finish before noon today?",
-      "Which distraction stole your time yesterday and how will you block it?",
-      "Are you acting like your target rank right now? Prove it in one line.",
-      "What uncomfortable habit did you avoid yesterday?",
-      "If today repeats 100 times, will you reach your goal?"
-    ][i % 5] + ` (#${i + 1})`);
+    const KEY = "arise_hud_v3";
+        /* PART_2_BANK_START */
+    const BANK = [
+      // 1-40: Discipline & Action (अनुशासन और काम)
+      "[अनुशासन · Q001] Aaj ka sabse zaroori kaam kaun sa hai jo agar na ho toh din barbaad maana jayega?",
+      "[अनुशासन · Q002] Subah uthte hi phone ya bahane ko chune bina pehla asli action kya loge?",
+      "[अनुशासन · Q003] Kal tumne apne timetable ke kitne % hisse ko bina bhatke follow kiya?",
+      "[अनुशासन · Q004] Kaun sa kaam tum sirf isliye taal rahe ho kyunki usme mehnat zyada lagti hai?",
+      "[अनुशासन · Q005] Agar aaj tumhara mood bilkul kharab ho, tab bhi kya rules nahi todega?",
+      "[अनुशासन · Q006] Kal raat sone se pehle jo vaada kiya tha, kya us par khade utre?",
+      "[अनुशासन · Q007] Tumhare din ka sabse lamba uninterupted focus block kitne minute ka tha?",
+      "[अनुशासन · Q008] Kaun si chhoti aadat hai jo roz 10 minute bachake mahine mein 5 ghante de sakti hai?",
+      "[अनुशासन · Q009] Kya tumne aaj 'comfort' ko 'growth' se upar rakha?",
+      "[अनुशासन · Q010] Aaj ke 3 non-negotiable targets likho — bina kisi excuse ke.",
+      "[अनुशासन · Q011] Jab koi dekh nahi raha hota, tab tumhari honesty kaisi hoti hai?",
+      "[अनुशासन · Q012] Kaun sa pending kaam tumhare dimag mein free rent le raha hai?",
+      "[अनुशासन · Q013] Kya tum aaj plan ke mutabik chal rahe ho ya sirf notifications ke peeche bhaag rahe ho?",
+      "[अनुशासन · Q014] Kal ka sabse bada 'time leak' kya tha aur aaj uska tala kaise lagega?",
+      "[अनुशासन · Q015] Agar aaj ka din rewind ho jaye, toh kis galti ko turant sudharoge?",
+      "[अनुशासन · Q016] Kya tumne aaj apni deadline khud se pehle poori karne ki koshish ki?",
+      "[अनुशासन · Q017] Kis cheez ko 'baad mein kar lenge' keh kar tum apna hi nuksan kar rahe ho?",
+      "[अनुशासन · Q018] Kya tumhari action speed tumhare sapno ke size ke barabar hai?",
+      "[अनुशासन · Q019] Aaj ka pehla 1 ghanta kis skill ya mission ko doge?",
+      "[अनुशासन · Q020] Kya tumne aaj 'na' kehne ki himmat dikhayi jab zaroorat thi?",
+      "[अनुशासन · Q021] Subah ke pehle 30 minute mein tumne kya seekha ya banaya?",
+      "[अनुशासन · Q022] Kaun si checklist hai jo tumne banayi toh thi par kholi hi nahi?",
+      "[अनुशासन · Q023] Kya aaj tumne kaam ko tod kar shuru kiya ya bade bojh se dar kar ruk gaye?",
+      "[अनुशासन · Q024] Agar aaj 75% rule fail hua, toh asli wajah kya hogi?",
+      "[अनुशासन · Q025] Tumhare kaam ki quality aaj kal se behtar kaise hogi?",
+      "[अनुशासन · Q026] Kya tum 'busy' hone ka natak kar rahe ho ya sach mein 'productive' ho?",
+      "[अनुशासन · Q027] Aaj ka sabse mushkil step kaun sa hai jo tumhe sabse pehle khatam karna chahiye?",
+      "[अनुशासन · Q028] Kya tumne aaj kisi kaam ko adhoora chhod kar naya kaam shuru kiya?",
+      "[अनुशासन · Q029] Apne aaj ke schedule mein se 1 faltu cheez kaat kar dikhao.",
+      "[अनुशासन · Q030] Kya tumhari routine tumhe aage le ja rahi hai ya gol-gol ghuma rahi hai?",
+      "[अनुशासन · Q031] Jab kaam boriyat dene lage, tab tumhara next move kya hota hai?",
+      "[अनुशासन · Q032] Kya tumne aaj apna workspace aur files saaf kiye?",
+      "[अनुशासन · Q033] Kaun sa commitment tumne khud se kiya aur abhi tak todkar rakha hai?",
+      "[अनुशासन · Q034] Kya aaj tumne timer/pomodoro lagaya ya andaze se kaam kiya?",
+      "[अनुशासन · Q035] Agar tumhara boss ya future-self aaj ka report dekhe, toh kya bolega?",
+      "[अनुशासन · Q036] Aaj ka 'stop-doing' list item kya hai?",
+      "[अनुशासन · Q037] Kya tumne aaj kam se kam ek dar ke bawajood kadam uthaya?",
+      "[अनुशासन · Q038] Din ke ant mein tum kis ek cheez ka proof de paoge ki tumne mehnat ki?",
+      "[अनुशासन · Q039] Kya tumne aaj shortcuts dhundhe ya solid foundation banayi?",
+      "[अनुशासन · Q040] Aaj raat sone se pehle kaun sa kaam 'done' hona chahiye?",
 
-    const todayStr = () => new Date().toISOString().slice(0, 10);
-    const defaultState = () => ({
-      name: "ARISE HUNTER",
-      xp: 0,
-      xpPerLevel: 100,
-      streak: 0,
-      alarmTime: "06:00",
-      quote: "Arise. Excuses do not build ranks.",
-      imageData: "",
-      audioData: "",
-      customQuestions: [],
-      questsByDate: { [todayStr()]: [] },
-      lastAlarmFiredKey: ""
+      // 41-80: Focus & Distractions (ध्यान और भटकाव)
+      "[ध्यान · Q041] Pichle 24 ghanton mein reels, shorts ya feeds ne tumhara kitna waqt khaya?",
+      "[ध्यान · Q042] Phone ko kamre se bahar rakhne mein tumhe kyun darr lagta hai?",
+      "[ध्यान · Q043] Kaun sa app tumhari sabse badi kamzori hai?",
+      "[ध्यान · Q044] Jab tum boring feel karte ho, toh sabse pehle kis icon par ungli jaati hai?",
+      "[ध्यान · Q045] Kya tum multitasking ke naam par apna focus tod rahe ho?",
+      "[ध्यान · Q046] Aaj kaun si notifications turant band karni chahiye?",
+      "[ध्यान · Q047] Kya tumne aaj bina kisi video/music background ke deep work kiya?",
+      "[ध्यान · Q048] Jab koi kaam atak jata hai, toh kya tum turant escape dhundhte ho?",
+      "[ध्यान · Q049] Pichle hafte tumne kitni baar 'bas 5 minute' bolkar 1 ghanta waste kiya?",
+      "[ध्यान · Q050] Kya tumhara browser/tab clutter tumhare dimag ka mirror hai?",
+      "[ध्यान · Q051] Aaj ke kaam ke dauran tumhara phone kis distance par hona chahiye?",
+      "[ध्यान · Q052] Kaun si khabar ya gossip jaanne se tumhari zindagi mein 1% bhi farak padega?",
+      "[ध्यान · Q053] Kya tumne aaj apna attention kisi aur ke content ko ameer banane mein diya?",
+      "[ध्यान · Q054] Jab tum thakte ho, toh dopamine hit lete ho ya asli rest?",
+      "[ध्यान · Q055] Kya tumne aaj 'Do Not Disturb' on kiya?",
+      "[ध्यान · Q056] Kaun sa distraction tumhe sabse zyada guilt deta hai?",
+      "[ध्यान · Q057] Kya tumne aaj kisi ko bina wajah text/scroll karke waqt ganwaya?",
+      "[ध्यान · Q058] Agar tumhara screen time public ho jaye, toh kis baat par sharam aayegi?",
+      "[ध्यान · Q059] Aaj kaun sa 90-minute focus session tum pakka complete karoge?",
+      "[ध्यान · Q060] Kya tumne aaj apne goals ke liye time block kiya ya bache hue waqt mein kaam kiya?",
+      "[ध्यान · Q061] Kaun si website/channel tumhari energy drain karta hai?",
+      "[ध्यान · Q062] Kya tumne aaj overthinking mein waqt barbaad kiya?",
+      "[ध्यान · Q063] Jab tum 'break' lete ho, toh kya wo sach mein rest hota hai?",
+      "[ध्यान · Q064] Kya tumne aaj apni alert tone ya ringtone ko ignore kiya?",
+      "[ध्यान · Q065] Aaj ke din mein kitni baar tumne bina wajah lock screen check ki?",
+      "[ध्यान · Q066] Kya tumhari digital diet clean hai ya junk se bhari hai?",
+      "[ध्यान · Q067] Kaun sa ek trigger hai jo tumhe kaam se utha kar sofa par bitha deta hai?",
+      "[ध्यान · Q068] Kya tumne aaj distraction ko block karne ke liye koi real barrier banaya?",
+      "[ध्यान · Q069] Kal raat ka screen time kya tha?",
+      "[ध्यान · Q070] Kya tum aaj apne attention ke malik ho ya kisi algorithm ke?",
+      "[ध्यान · Q071] Kaun si cheez tumhe 'instant gratification' deti hai par long-term mein kamzor karti hai?",
+      "[ध्यान · Q072] Kya tumne aaj kaam shuru karne se pehle 10 baar plan badla?",
+      "[ध्यान · Q073] Aaj kaun sa kaam bina internet ke bhi ho sakta hai?",
+      "[ध्यान · Q074] Kya tumne aaj kisi aur ki life compare karke apna din kharab kiya?",
+      "[ध्यान · Q075] Focus tootne par 10 second mein wapas aane ka tumhara rule kya hai?",
+      "[ध्यान · Q076] Kya tumne aaj noise control par dhyaan diya?",
+      "[ध्यान · Q077] Kaun sa distraction aaj tumhare sapne chura sakta hai?",
+      "[ध्यान · Q078] Kya tumne aaj apne kaam ke beech mein faltu tabs band kiye?",
+      "[ध्यान · Q079] Agar aaj tumhara internet 2 ghante band rahe, toh kya banaoge?",
+      "[ध्यान · Q080] Kya tumne aaj apne dimag ko shaanti di ya shor?",
+
+      // 81-120: Mindset & Identity (मानसिकता और पहचान)
+      "[मानसिकता · Q081] Tum jo banna chahte ho, kya tumhari aaj ki harkatein uske layak hain?",
+      "[मानसिकता · Q082] Kaun sa jhooth tum khud ko sabse zyada bolte ho?",
+      "[मानसिकता · Q083] Agar tumhari zindagi ki har haar ke liye koi aur zimmedar nahi hai, toh agla kadam kya hoga?",
+      "[मानसिकता · Q084] Kya tum victim mindset mein jeena pasand karte ho ya hunter mindset mein?",
+      "[मानसिकता · Q085] Kaun sa darr tumhe naye level par jaane se rok raha hai?",
+      "[मानसिकता · Q086] Tumhare andar ka 'weak self' aaj kya bahana bana raha hai?",
+      "[मानसिकता · Q087] Kya tumhe praise chahiye ya real results?",
+      "[मानसिकता · Q088] Agar aaj tumhare paas koi shortcut na ho, toh kya tab bhi ladoge?",
+      "[मानसिकता · Q089] Kaun si purani pehchan tumhe ab chhod deni chahiye?",
+      "[मानसिकता · Q090] Kya tum apni galtiyon ko accept karte ho ya defend?",
+      "[मानसिकता · Q091] Tumhari sabse badi kamzori kya hai jise tum chhupate ho?",
+      "[मानसिकता · Q092] Kya tumhari soch lambi hai ya sirf aaj ki?",
+      "[मानसिकता · Q093] Jab haalat kharab hote hain, tab tum toot-te ho ya tez hote ho?",
+      "[मानसिकता · Q094] Kya tumne aaj khud par bharosa karne ka koi saboot diya?",
+      "[मानसिकता · Q095] Kaun sa belief tumhe peeche kheench raha hai?",
+      "[मानसिकता · Q096] Kya tum excuses se thak chuke ho ya abhi bhi unka sahara lete ho?",
+      "[मानसिकता · Q097] Agar tumhari rank gir rahi hai, toh tum kisko blame karoge?",
+      "[मानसिकता · Q098] Kya tumhari self-respect tumhare actions se match karti hai?",
+      "[मानसिकता · Q099] Aaj tum kaun sa naya standard set kar rahe ho?",
+      "[मानसिकता · Q100] Kya tumhe sach sunne ki aadat hai?",
+      "[मानसिकता · Q101] Kaun sa sapna hai jo tumhe daraata bhi hai aur kheenchta bhi hai?",
+      "[मानसिकता · Q102] Kya tum log kya kahenge ke hisaab se jeete ho?",
+      "[मानसिकता · Q103] Aaj tumhare words aur actions mein kitna gap hai?",
+      "[मानसिकता · Q104] Kya tumne aaj khud ko 'average' hone ki ijazat di?",
+      "[मानसिकता · Q105] Agar 1 saal baad tum wahi khade mile, toh kiski galti hogi?",
+      "[मानसिकता · Q106] Kya tum pressure ko fuel banate ho ya panic?",
+      "[मानसिकता · Q107] Kaun sa ego tumhe seekhne se rok raha hai?",
+      "[मानसिकता · Q108] Kya tumne aaj apni soch ko likh kar clear kiya?",
+      "[मानसिकता · Q109] Kis baat ka pachtawa tumhe aaj action lene ke liye majboor kar sakta hai?",
+      "[मानसिकता · Q110] Kya tum sach mein jeetna chahte ho ya bas jeetne ki baatein?",
+      "[मानसिकता · Q111] Tumhara sabse bada blind spot kya hai?",
+      "[मानसिकता · Q112] Kya tumne aaj khud se sach bola?",
+      "[मानसिकता · Q113] Kaun si limit tumne khud apne dimag mein laga rakhi hai?",
+      "[मानसिकता · Q114] Jab koi tumhe underestimate kare, toh tumhara response kya hota hai?",
+      "[मानसिकता · Q115] Kya tum patience rakhte ho ya turant result chahte ho?",
+      "[मानसिकता · Q116] Aaj kaun sa dar tumhe khatam karna hai?",
+      "[मानसिकता · Q117] Kya tumhare values tumhari calendar mein dikhte hain?",
+      "[मानसिकता · Q118] Agar aaj tumhari last chance hoti, toh kya karte?",
+      "[मानसिकता · Q119] Kya tumne aaj khud ko maaf kiya ya sudhara?",
+      "[मानसिकता · Q120] Aaj tum 'ARISE' ke kabil kaise banoge?",
+
+      // 121-160: Growth, Skills & Study (सीखना, कौशल और पढ़ाई)
+      "[कौशल · Q121] Aaj tumne kaun sa naya concept samjha jo kal tak nahi aata tha?",
+      "[कौशल · Q122] Kya tum sirf notes/videos jama kar rahe ho ya practice bhi?",
+      "[कौशल · Q123] Apni main skill mein top 1% jaane ke liye aaj kya kiya?",
+      "[कौशल · Q124] Kaun sa topic hai jisme tum weak ho aur usse bhaagte ho?",
+      "[कौशल · Q125] Kya tumne aaj revision kiya ya sirf naya padh kar bhool gaye?",
+      "[कौशल · Q126] Agar aaj tumhara test/interview ho, toh kitne % taiyar ho?",
+      "[कौशल · Q127] Kaun sa problem tumne khud solve kiya bina solution dekhe?",
+      "[कौशल · Q128] Kya tumhari reading/study active hai ya passive?",
+      "[कौशल · Q129] Aaj kaun si galti se tumne naya rule banaya?",
+      "[कौशल · Q130] Kya tumne aaj apne kaam ka review kiya?",
+      "[कौशल · Q131] Kaun sa tool ya shortcut tumhari speed 2x kar sakta hai?",
+      "[कौशल · Q132] Kya tumne aaj kisi cheez ko aasaan shabdon mein samjhaya?",
+      "[कौशल · Q133] Kaun sa chapter/module tumhara backlog ban chuka hai?",
+      "[कौशल · Q134] Kya tumne aaj consistency dikhayi ya sirf mood aane par padha?",
+      "[कौशल · Q135] Aaj tumhare portfolio ya proof-of-work mein kya juda?",
+      "[कौशल · Q136] Kya tumne aaj apni speed aur accuracy dono check ki?",
+      "[कौशल · Q137] Kaun sa basic rule tum bhool rahe ho?",
+      "[कौशल · Q138] Kya tumne aaj extra 30 minutes practice ko diye?",
+      "[कौशल · Q139] Apne field ke best logon se tum kitne door ho aur kyun?",
+      "[कौशल · Q140] Aaj ka sabse bada technical/study breakthrough kya hona chahiye?",
+      "[कौशल · Q141] Kya tumne aaj mock/self-test diya?",
+      "[कौशल · Q142] Kaun sa doubt tumne aaj clear kiya?",
+      "[कौशल · Q143] Kya tumne aaj copy-paste kiya ya samajh kar likha?",
+      "[कौशल · Q144] Tumhare learning curve mein aaj ka step kitna bada hai?",
+      "[कौशल · Q145] Kya tumne aaj purani galtiyon ki list dekhi?",
+      "[कौशल · Q146] Kaun sa resource tumhe sirf timepass kara raha hai?",
+      "[कौशल · Q147] Kya tumne aaj bina phone ke 1 chapter/task khatam kiya?",
+      "[कौशल · Q148] Tumhari communication aur writing aaj kitni clear thi?",
+      "[कौशल · Q149] Kya tumne aaj apni pace set ki?",
+      "[कौशल · Q150] Aaj seekhi hui cheez ko kal kaise test karoge?",
+      "[कौशल · Q151] Kya tumne aaj over-prepare karke launch roka?",
+      "[कौशल · Q152] Kaun sa foundation subject tumhara weak hai?",
+      "[कौशल · Q153] Kya tumne aaj apne notes ko compact banaya?",
+      "[कौशल · Q154] Agar tumhe yeh topic kisi ko sikhana ho, toh kahan atakoge?",
+      "[कौशल · Q155] Kya tumne aaj discipline se revision slot rakha?",
+      "[कौशल · Q156] Kaun si skill tumhe 6 mahine mein independent bana sakti hai?",
+      "[कौशल · Q157] Kya tumne aaj bina guilt ke naya seekha?",
+      "[कौशल · Q158] Apni pichli galti ko dohrane se kaise rokoge?",
+      "[कौशल · Q159] Kya tumne aaj apna target track kiya?",
+      "[कौशल · Q160] Aaj ka proof-of-skill kya hai?",
+
+      // 161-200: Body, Energy, Money & Accountability (शरीर, ऊर्जा, पैसा और जवाबदेही)
+      "[ऊर्जा · Q161] Kya tumne aaj apni body ko move kiya ya din bhar baithe rahe?",
+      "[ऊर्जा · Q162] Kal tumhari neend kitne ghante aur kis quality ki thi?",
+      "[ऊर्जा · Q163] Kya tumne aaj junk food/sugar ko control kiya?",
+      "[ऊर्जा · Q164] Kitna paani piya aur kya hydration sahi thi?",
+      "[ऊर्जा · Q165] Kya tumne aaj dhoop ya fresh air li?",
+      "[ऊर्जा · Q166] Tumhari posture aur back/neck ki halat kaisi hai?",
+      "[ऊर्जा · Q167] Kya tumne aaj workout mein apni limit push ki?",
+      "[ऊर्जा · Q168] Aaj kaun sa unhealthy craving tumne reject kiya?",
+      "[ऊर्जा · Q169] Kya tumne aaj apni energy manage ki ya sirf caffeine pe jeeye?",
+      "[ऊर्जा · Q170] Raat mein jaldi sone ka plan kya hai?",
+      "[पैसा · Q171] Kya tumne aaj koi impulsive kharcha kiya?",
+      "[पैसा · Q172] Tumhare paise kahan ja rahe hain — kya tumhe exact pata hai?",
+      "[पैसा · Q173] Kya aaj tumne income ya career value badhane ke liye kuchh kiya?",
+      "[पैसा · Q174] Kaun sa subscription ya kharcha faltu hai?",
+      "[पैसा · Q175] Kya tum saving/investment ka rule follow kar rahe ho?",
+      "[पैसा · Q176] Aaj kaun sa budget boundary tumne cross nahi kiya?",
+      "[पैसा · Q177] Kya tumne aaj apni financial discipline check ki?",
+      "[पैसा · Q178] Kaun sa paisa bachane ka tareeka aaj apply kiya?",
+      "[पैसा · Q179] Kya tum status ke liye kharch kar rahe ho ya freedom ke liye?",
+      "[पैसा · Q180] Agle 30 din mein income/value ka 1 lever kya hai?",
+      "[जवाबदेही · Q181] Agar aaj koi tumhara score card likhe, toh kya grade milega?",
+      "[जवाबदेही · Q182] Kaun sa vaada tumne khud se kiya aur abhi poora karna hai?",
+      "[जवाबदेही · Q183] Kya tumne aaj apne time ka hisaab diya?",
+      "[जवाबदेही · Q184] Kaun sa kaam tumne dusre par daal diya?",
+      "[जवाबदेही · Q185] Kya tumne aaj apni galti chhupayi?",
+      "[जवाबदेही · Q186] Agar aaj 75% target nahi hua, toh kal kya extra karoge?",
+      "[जवाबदेही · Q187] Kya tumne aaj kisi ko dhokha ya disappoint kiya?",
+      "[जवाबदेही · Q188] Kaun sa rule tumne todne ki sochi thi?",
+      "[जवाबदेही · Q189] Kya tumne aaj apna daily log update kiya?",
+      "[जवाबदेही · Q190] Tumhari sabse badi laparwahi aaj kya thi?",
+      "[जवाबदेही · Q191] Kya tumne aaj apni zimmedari se bhaagne ki koshish ki?",
+      "[जवाबदेही · Q192] Kaun sa backup plan tumne rakha hai jab cheezein bigdein?",
+      "[जवाबदेही · Q193] Kya tumne aaj apne mentors/parents/rules ka maan rakha?",
+      "[जवाबदेही · Q194] Aaj kaun sa 1% sudhar pakka hua?",
+      "[जवाबदेही · Q195] Kya tumne aaj apne excuses ka samna kiya?",
+      "[जवाबदेही · Q196] Kaun sa task abhi bhi pending hai aur kyun?",
+      "[जवाबदेही · Q197] Kya tumne aaj apni streak bachayi?",
+      "[जवाबदेही · Q198] Agar kal subah phir yahi alarm baje, toh kya badla hoga?",
+      "[जवाबदेही · Q199] Kya tum aaj apne sapne ke liye kaafi serious ho?",
+      "[जवाबदेही · Q200] Aakhiri line mein likho: aaj main apni rank kaise prove karunga?"
+    ];
+
+    function getAllQuestions() {
+      return db.customQuestions.map((q, idx) => ({
+        tag: "कस्टम",
+        text: q,
+        isCustom: true,
+        index: idx
+      })).concat(BANK.map((q, idx) => {
+        const m = q.match(/^\[([^\s·]+)\s·\s(Q\d+)\]\s*(.*)$/);
+        return {
+          tag: m ? m[1] : "बैंक",
+          code: m ? m[2] : `Q${idx + 1}`,
+          text: m ? m[3] : q,
+          isCustom: false,
+          index: idx
+        };
+      }));
+    }
+
+    function addCustomQuestion() {
+      const input = document.getElementById("customQ");
+      const val = (input?.value || "").trim();
+      if (!val) return;
+      db.customQuestions.unshift(val);
+      input.value = "";
+      save();
+      renderBank();
+    }
+
+    function deleteCustomQuestion(idx) {
+      db.customQuestions.splice(idx, 1);
+      save();
+      renderBank();
+    }
+
+    function pickRandomQuestion() {
+      const all = getAllQuestions();
+      if (!all.length) return "Aaj ka sabse zaroori kaam kya hai?";
+      const picked = all[Math.floor(Math.random() * all.length)];
+      return picked.isCustom ? `[कस्टम] ${picked.text}` : `[${picked.code} · ${picked.tag}] ${picked.text}`;
+    }
+
+    function ensureBankControls() {
+      const view = document.getElementById("view-bank");
+      if (!view || document.getElementById("bankCatFilter")) return;
+      const searchEl = document.getElementById("searchQ");
+      if (!searchEl) return;
+      const bar = document.createElement("div");
+      bar.className = "row";
+      bar.style.marginBottom = "10px";
+      bar.innerHTML = `
+        <select id="bankCatFilter" onchange="renderBank()">
+          <option value="ALL">सभी (200 + कस्टम)</option>
+          <option value="कस्टम">कस्टम सवाल</option>
+          <option value="अनुशासन">अनुशासन (1-40)</option>
+          <option value="ध्यान">ध्यान (41-80)</option>
+          <option value="मानसिकता">मानसिकता (81-120)</option>
+          <option value="कौशल">कौशल (121-160)</option>
+          <option value="ऊर्जा">ऊर्जा (161-170)</option>
+          <option value="पैसा">पैसा (171-180)</option>
+          <option value="जवाबदेही">जवाबदेही (181-200)</option>
+        </select>
+        <button type="button" class="secondary shrink" onclick="previewRandomBankQ()">Random</button>
+      `;
+      searchEl.insertAdjacentElement("beforebegin", bar);
+      const previewBox = document.createElement("div");
+      previewBox.id = "bankRandomBox";
+      previewBox.className = "q-item hidden";
+      previewBox.style.borderColor = "rgba(34,211,238,0.45)";
+      bar.insertAdjacentElement("afterend", previewBox);
+    }
+
+    function previewRandomBankQ() {
+      ensureBankControls();
+      const box = document.getElementById("bankRandomBox");
+      if (!box) return;
+      box.classList.remove("hidden");
+      box.textContent = "Random Pick: " + pickRandomQuestion();
+    }
+
+    function renderBank() {
+      ensureBankControls();
+      const listEl = document.getElementById("bankList");
+      if (!listEl) return;
+      const term = (document.getElementById("searchQ")?.value || "").trim().toLowerCase();
+      const cat = document.getElementById("bankCatFilter")?.value || "ALL";
+      const all = getAllQuestions().filter(item => {
+        const catOk = cat === "ALL" || item.tag === cat;
+        const termOk = !term || item.text.toLowerCase().includes(term) || (item.code || "").toLowerCase().includes(term) || item.tag.toLowerCase().includes(term);
+        return catOk && termOk;
+      });
+      const summary = `<p style="margin-bottom:8px;">Showing ${Math.min(all.length, 80)} / ${all.length} questions (Bank: ${BANK.length}, Custom: ${db.customQuestions.length})</p>`;
+      const html = all.slice(0, 80).map(item => `
+        <div class="q-item" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="min-width:0;flex:1 1 auto;">
+            <div class="q-meta" style="margin-bottom:3px;">${item.isCustom ? "कस्टम" : `${item.code} · ${item.tag}`}</div>
+            <div>${item.text}</div>
+          </div>
+          ${item.isCustom ? `<button type="button" class="danger shrink" style="padding:6px 10px;font-size:11px;" onclick="deleteCustomQuestion(${item.index})">Del</button>` : ""}
+        </div>
+      `).join("");
+      listEl.innerHTML = summary + (html || "<p>कोई सवाल नहीं मिला।</p>");
+    }
+    /* PART_2_BANK_END */
+
+
+    const today = () => new Date().toISOString().slice(0, 10);
+    const defaults = () => ({
+      name: "SHADOW MONARCH", xp: 0, xpStep: 100, streak: 0,
+      alarmTime: "06:00", quote: "Stand up. Nobody is coming to save your rank.",
+      imageData: "", audioData: "", customQuestions: [],
+      quests: { [today()]: [] }, lastFired: ""
     });
 
-    let state = loadState();
-    let alarmStage = 1;
-    let currentQuestion = "";
+    let db = { ...defaults(), ...(JSON.parse(localStorage.getItem(KEY) || "null") || {}) };
 
-    function loadState() {
-      try {
-        return { ...defaultState(), ...(JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}) };
-      } catch {
-        return defaultState();
-      }
+    function save() { localStorage.setItem(KEY, JSON.stringify(db)); render(); }
+    function rankOf(lvl) {
+      if (lvl >= 30) return "S"; if (lvl >= 20) return "A"; if (lvl >= 12) return "B";
+      if (lvl >= 6) return "C"; if (lvl >= 3) return "D"; return "E";
     }
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      render();
-    }
-    function getRank(level) {
-      if (level >= 25) return "S";
-      if (level >= 15) return "A";
-      if (level >= 9) return "B";
-      if (level >= 5) return "C";
-      if (level >= 2) return "D";
-      return "E";
+    function setTab(t) {
+      ["status", "alarm", "bank", "rank", "data"].forEach(id => {
+        document.getElementById("view-" + id).classList.toggle("hidden", id !== t);
+        document.getElementById("tab-" + id).classList.toggle("active", id === t);
+      });
+      if (t === "bank" && typeof renderBank === "function") renderBank();
     }
     function addQuest() {
-      const title = document.getElementById("questTitle").value.trim();
-      const xp = Math.max(5, Number(document.getElementById("questXp").value) || 30);
-      const d = document.getElementById("datePicker").value || todayStr();
+      const title = document.getElementById("qTitle").value.trim();
+      const xp = Math.max(5, Number(document.getElementById("qXp").value) || 30);
+      const d = document.getElementById("dateInput").value || today();
       if (!title) return;
-      state.questsByDate[d] = state.questsByDate[d] || [];
-      state.questsByDate[d].push({ id: Date.now(), title, xp, done: false });
-      document.getElementById("questTitle").value = "";
-      saveState();
+      db.quests[d] = db.quests[d] || [];
+      db.quests[d].push({ id: Date.now(), title, xp, done: false });
+      document.getElementById("qTitle").value = "";
+      save();
     }
-    function toggleQuest(dateKey, id) {
-      const list = state.questsByDate[dateKey] || [];
-      const q = list.find(x => x.id === id);
+    function toggleQuest(d, id) {
+      const q = (db.quests[d] || []).find(x => x.id === id);
       if (!q) return;
       q.done = !q.done;
-      state.xp = Math.max(0, state.xp + (q.done ? q.xp : -q.xp));
-      saveState();
-    }
-    function loadMedia(ev, field) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { state[field] = reader.result; saveState(); };
-      reader.readAsDataURL(file);
-    }
-    function saveAlarmSettings() {
-      state.alarmTime = document.getElementById("alarmTime").value || "06:00";
-      state.quote = document.getElementById("alarmQuote").value.trim() || state.quote;
-      saveState();
-      alert("Alarm settings saved.");
-    }
-    function addCustomQ() {
-      const val = document.getElementById("customQInput").value.trim();
-      if (!val) return;
-      state.customQuestions.push(val);
-      document.getElementById("customQInput").value = "";
-      saveState();
+      db.xp = Math.max(0, db.xp + (q.done ? q.xp : -q.xp));
+      save();
     }
     function saveIdentity() {
-      state.name = document.getElementById("hunterName").value.trim() || "ARISE HUNTER";
-      state.xpPerLevel = Math.max(20, Number(document.getElementById("xpPerLevel").value) || 100);
-      saveState();
-      alert("Identity updated.");
+      db.name = document.getElementById("cfgName").value.trim() || "SHADOW MONARCH";
+      db.xpStep = Math.max(20, Number(document.getElementById("cfgXpStep").value) || 100);
+      save(); alert("Identity saved.");
     }
-    function pickQuestion() {
-      const mode = document.getElementById("qCountSelect").value;
-      const pool = mode === "custom" && state.customQuestions.length
-        ? state.customQuestions
-        : BANK_200.concat(state.customQuestions);
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-    function openAlarm() {
-      alarmStage = 1;
-      currentQuestion = pickQuestion();
-      document.getElementById("alarmModal").classList.remove("hidden");
-      document.getElementById("alarmStagePill").textContent = "STAGE 1 · QUOTE";
-      document.getElementById("alarmHeading").textContent = state.name;
-      document.getElementById("alarmQuoteBox").textContent = state.quote;
-      document.getElementById("stage2Box").classList.add("hidden");
-      document.getElementById("stageBtn").textContent = "Proceed to Question";
-
-      const img = document.getElementById("modalImg");
-      if (state.imageData) { img.src = state.imageData; img.classList.remove("hidden"); } else img.classList.add("hidden");
-
-      const aud = document.getElementById("modalAudio");
-      if (state.audioData) { aud.src = state.audioData; aud.classList.remove("hidden"); aud.play().catch(() => {}); } else aud.classList.add("hidden");
-    }
-    function nextAlarmStage() {
-      if (alarmStage === 1) {
-        alarmStage = 2;
-        document.getElementById("alarmStagePill").textContent = "STAGE 2 · ACCOUNTABILITY";
-        document.getElementById("stage2Box").classList.remove("hidden");
-        document.getElementById("modalQuestion").textContent = currentQuestion;
-        document.getElementById("modalAnswer").value = "";
-        document.getElementById("stageBtn").textContent = "Submit & Dismiss";
-        return;
-      }
-      if (document.getElementById("modalAnswer").value.trim().length < 5) {
-        alert("Write at least 5 characters.");
-        return;
-      }
-      const aud = document.getElementById("modalAudio");
-      aud.pause();
-      state.xp += 15;
-      state.streak += 1;
-      document.getElementById("alarmModal").classList.add("hidden");
-      saveState();
-    }
-    function snoozeAlarm() {
-      document.getElementById("modalAudio").pause();
-      document.getElementById("alarmModal").classList.add("hidden");
-      setTimeout(openAlarm, 5 * 60 * 1000);
-    }
-    function exportJson() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    function exportBackup() {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `arise-backup-${todayStr()}.json`;
-      a.click();
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" }));
+      a.download = `arise-backup-${today()}.json`; a.click();
     }
-    function importJson(ev) {
-      const file = ev.target.files?.[0];
-      if (!file) return;
+    function importBackup(e) {
+      const f = e.target.files?.[0]; if (!f) return;
       const r = new FileReader();
       r.onload = () => {
-        try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); alert("Imported."); }
-        catch { alert("Invalid JSON."); }
+        try { db = { ...defaults(), ...JSON.parse(r.result) }; save(); alert("Backup restored."); }
+        catch { alert("Invalid JSON file."); }
       };
-      r.readAsText(file);
+      r.readAsText(f);
     }
-    function resetAll() {
-      if (!confirm("Reset everything?")) return;
-      state = defaultState();
-      saveState();
-    }
-    function switchTab(tab) {
-      ["home", "alarm", "rank", "backup"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
-      });
+    function resetData() {
+      if (!confirm("Erase all ARISE data?")) return;
+      db = defaults(); save();
     }
     function render() {
-      const dp = document.getElementById("datePicker");
-      if (!dp.value) dp.value = todayStr();
+      const dp = document.getElementById("dateInput");
+      if (!dp.value) dp.value = today();
       const d = dp.value;
-      const level = Math.floor(state.xp / state.xpPerLevel) + 1;
-      const into = state.xp % state.xpPerLevel;
-      const rank = getRank(level);
-      document.getElementById("rankBadge").textContent = `RANK ${rank} · LVL ${level}`;
-      document.getElementById("titleText").textContent = state.name;
-      document.getElementById("xpMeta").textContent = `${into} / ${state.xpPerLevel} XP (Total ${state.xp}) · Streak: ${state.streak}`;
-      document.getElementById("xpBar").style.width = Math.min(100, (into / state.xpPerLevel) * 100) + "%";
-
-      const quests = state.questsByDate[d] || [];
-      const doneCount = quests.filter(q => q.done).length;
-      const pct = quests.length ? Math.round((doneCount / quests.length) * 100) : 0;
-      document.getElementById("rule75Text").textContent = `Completion: ${pct}% (${doneCount}/${quests.length}) · ${pct >= 75 ? "TARGET MET" : "NEED 75%+"}`;
-      document.getElementById("rule75Bar").style.width = pct + "%";
-
-      document.getElementById("questList").innerHTML = quests.map(q => `
-        <div class="task">
-          <span style="text-decoration:${q.done ? "line-through" : "none"};opacity:${q.done ? .6 : 1}">${q.title} (+${q.xp} XP)</span>
-          <button onclick="toggleQuest('${d}',${q.id})">${q.done ? "Undo" : "Done"}</button>
+      const lvl = Math.floor(db.xp / db.xpStep) + 1;
+      const rem = db.xp % db.xpStep;
+      document.getElementById("hudRank").textContent = `RANK ${rankOf(lvl)} · LVL ${lvl}`;
+      document.getElementById("hudName").textContent = db.name;
+      document.getElementById("statXp").textContent = db.xp;
+      document.getElementById("statStreak").textContent = db.streak + "d";
+      const list = db.quests[d] || [];
+      const done = list.filter(x => x.done).length;
+      const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+      document.getElementById("stat75").textContent = pct + "%";
+      document.getElementById("ruleLabel").textContent = pct >= 75 ? "75% CLEARED" : "NEED 75%";
+      document.getElementById("xpLabel").textContent = `${rem} / ${db.xpStep} XP to next level`;
+      document.getElementById("xpBar").style.width = Math.min(100, (rem / db.xpStep) * 100) + "%";
+      document.getElementById("questList").innerHTML = list.map(q => `
+        <div class="quest">
+          <div><div class="q-title ${q.done ? "q-done" : ""}">${q.title}</div><div class="q-meta">+${q.xp} XP</div></div>
+          <button class="${q.done ? "secondary" : ""} shrink" style="padding:8px 12px;" onclick="toggleQuest('${d}',${q.id})">${q.done ? "Undo" : "Done"}</button>
         </div>
-      `).join("") || "<p>No quests for this date.</p>";
+      `).join("") || "<p>No quests added for this date.</p>";
+      document.getElementById("cfgName").value = db.name;
+      document.getElementById("cfgXpStep").value = db.xpStep;
+      if (typeof syncAlarmUI === "function") syncAlarmUI();
+    }
+        /* PART_3_ALARM_START */
+    let alarmStage = 1;
+    let alarmQuestion = "";
+    let snoozeTimerId = null;
 
-      document.getElementById("alarmTime").value = state.alarmTime;
-      document.getElementById("alarmQuote").value = state.quote;
-      document.getElementById("hunterName").value = state.name;
-      document.getElementById("xpPerLevel").value = state.xpPerLevel;
-      document.getElementById("qBankCount").textContent = `Bank: 200 + Custom: ${state.customQuestions.length}`;
+    function buildAlarmUI() {
+      const mount = document.getElementById("alarmMount");
+      if (mount) {
+        mount.innerHTML = `
+          <div>
+            <small>Alarm Time (24h/12h System)</small>
+            <input type="time" id="alarmTime" />
+          </div>
+          <div>
+            <small>Motivation Quote (Stage 1)</small>
+            <textarea id="alarmQuote" placeholder="Apni awakening quote likho..."></textarea>
+          </div>
+          <div>
+            <small>Custom Image (Stage 1 Visual)</small>
+            <input type="file" accept="image/*" onchange="handleAlarmMedia(event,'imageData')" />
+            <img id="alarmImgPrev" class="media-prev hidden" alt="Alarm Preview" />
+            <div class="row" style="margin-top:6px;">
+              <button type="button" class="secondary shrink" onclick="clearAlarmMedia('imageData')">Remove Image</button>
+            </div>
+          </div>
+          <div>
+            <small>Custom Audio / Ringtone (Stage 1 Sound)</small>
+            <input type="file" accept="audio/*" onchange="handleAlarmMedia(event,'audioData')" />
+            <audio id="alarmAudioPrev" controls class="hidden" style="width:100%;margin-top:6px;"></audio>
+            <div class="row" style="margin-top:6px;">
+              <button type="button" class="secondary shrink" onclick="clearAlarmMedia('audioData')">Remove Audio</button>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" onclick="saveAlarmConfig()">Save Alarm</button>
+            <button type="button" class="ok" onclick="openAlarm()">Trigger Now</button>
+          </div>
+        `;
+      }
 
-      const prev = document.getElementById("imgPreview");
-      if (state.imageData) { prev.src = state.imageData; prev.classList.remove("hidden"); } else prev.classList.add("hidden");
+      const modal = document.getElementById("alarmModal");
+      if (modal) {
+        modal.innerHTML = `
+          <div class="hud">
+            <div class="top-row" style="align-items:center;">
+              <span class="rank-tag" id="modalStage">STAGE 1 · AWAKENING</span>
+              <span class="q-meta" id="modalClock">--:--</span>
+            </div>
+            <h1 id="modalTitle" style="margin-top:10px;">ARISE</h1>
+            <p id="modalQuote" style="color:var(--text);font-size:15px;"></p>
+            <img id="modalImg" class="media-prev hidden" alt="Alarm Visual" />
+            <audio id="modalAudio" controls loop class="hidden" style="width:100%;margin-top:10px;"></audio>
+            <div id="modalQBox" class="hidden" style="margin-top:12px;">
+              <p id="modalQuestion" style="color:var(--cyan);font-weight:700;"></p>
+              <textarea id="modalAnswer" placeholder="अपना ईमानदार जवाब लिखो (कम से कम 5 अक्षर)..."></textarea>
+            </div>
+            <div class="row" style="margin-top:14px;">
+              <button type="button" id="modalAction" class="ok" onclick="advanceAlarm()">Continue to Question</button>
+              <button type="button" class="secondary" onclick="snoozeAlarm()">Snooze 5m</button>
+            </div>
+          </div>
+        `;
+      }
+      syncAlarmUI();
+    }
+
+    function syncAlarmUI() {
+      const t = document.getElementById("alarmTime");
+      const q = document.getElementById("alarmQuote");
+      if (t) t.value = db.alarmTime || "06:00";
+      if (q) q.value = db.quote || "Stand up. Nobody is coming to save your rank.";
+
+      const imgPrev = document.getElementById("alarmImgPrev");
+      if (imgPrev) {
+        if (db.imageData) { imgPrev.src = db.imageData; imgPrev.classList.remove("hidden"); }
+        else { imgPrev.removeAttribute("src"); imgPrev.classList.add("hidden"); }
+      }
+
+      const audPrev = document.getElementById("alarmAudioPrev");
+      if (audPrev) {
+        if (db.audioData) { audPrev.src = db.audioData; audPrev.classList.remove("hidden"); }
+        else { audPrev.pause(); audPrev.removeAttribute("src"); audPrev.classList.add("hidden"); }
+      }
+    }
+
+    function handleAlarmMedia(ev, field) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      if (field === "audioData" && file.size > 4 * 1024 * 1024) {
+        alert("Audio 4MB se chhota rakho taaki localStorage crash na ho.");
+        ev.target.value = "";
+        return;
+      }
+      if (field === "imageData" && file.size > 3 * 1024 * 1024) {
+        alert("Image 3MB se chhota rakho taaki storage smooth rahe.");
+        ev.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          db[field] = reader.result;
+          save();
+        } catch {
+          alert("Media save nahi ho paaya (storage limit).");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAlarmMedia(field) {
+      db[field] = "";
+      save();
+    }
+
+    function saveAlarmConfig() {
+      const t = document.getElementById("alarmTime")?.value;
+      const q = document.getElementById("alarmQuote")?.value.trim();
+      if (t) db.alarmTime = t;
+      if (q) db.quote = q;
+      save();
+      alert("Alarm settings saved.");
+    }
+
+    function openAlarm() {
+      alarmStage = 1;
+      alarmQuestion = typeof pickRandomQuestion === "function"
+        ? pickRandomQuestion()
+        : "Aaj ka sabse zaroori kaam kya hai?";
+
+      const modal = document.getElementById("alarmModal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+
+      const clock = document.getElementById("modalClock");
+      if (clock) clock.textContent = new Date().toTimeString().slice(0, 5);
+
+      document.getElementById("modalStage").textContent = "STAGE 1 · AWAKENING";
+      document.getElementById("modalTitle").textContent = db.name || "SHADOW MONARCH";
+      document.getElementById("modalQuote").textContent = db.quote || "Stand up. Nobody is coming to save your rank.";
+      document.getElementById("modalQBox").classList.add("hidden");
+      document.getElementById("modalAction").textContent = "Continue to Question";
+
+      const img = document.getElementById("modalImg");
+      if (db.imageData) { img.src = db.imageData; img.classList.remove("hidden"); }
+      else { img.removeAttribute("src"); img.classList.add("hidden"); }
+
+      const aud = document.getElementById("modalAudio");
+      if (db.audioData) {
+        aud.src = db.audioData;
+        aud.classList.remove("hidden");
+        aud.play().catch(() => {});
+      } else {
+        aud.pause();
+        aud.removeAttribute("src");
+        aud.classList.add("hidden");
+      }
+    }
+
+    function advanceAlarm() {
+      if (alarmStage === 1) {
+        alarmStage = 2;
+        document.getElementById("modalStage").textContent = "STAGE 2 · ACCOUNTABILITY";
+        document.getElementById("modalQBox").classList.remove("hidden");
+        document.getElementById("modalQuestion").textContent = alarmQuestion;
+        const ansBox = document.getElementById("modalAnswer");
+        if (ansBox) { ansBox.value = ""; ansBox.focus(); }
+        document.getElementById("modalAction").textContent = "Submit & Dismiss";
+        return;
+      }
+      const ans = (document.getElementById("modalAnswer")?.value || "").trim();
+      if (ans.length < 5) {
+        alert("कम से कम 5 अक्षरों का जवाब लिखो।");
+        return;
+      }
+      const aud = document.getElementById("modalAudio");
+      if (aud) aud.pause();
+      db.xp = (Number(db.xp) || 0) + 20;
+      db.streak = (Number(db.streak) || 0) + 1;
+      document.getElementById("alarmModal")?.classList.add("hidden");
+      save();
+    }
+
+    function snoozeAlarm() {
+      const aud = document.getElementById("modalAudio");
+      if (aud) aud.pause();
+      document.getElementById("alarmModal")?.classList.add("hidden");
+      clearTimeout(snoozeTimerId);
+      snoozeTimerId = setTimeout(openAlarm, 5 * 60 * 1000);
+      alert("Alarm 5 minute ke liye snooze ho gaya (app open/active rakho).");
     }
 
     setInterval(() => {
-      const now = new Date();
-      const hhmm = now.toTimeString().slice(0, 5);
-      const key = `${todayStr()}_${hhmm}`;
-      if (hhmm === state.alarmTime && state.lastAlarmFiredKey !== key && document.getElementById("alarmModal").classList.contains("hidden")) {
-        state.lastAlarmFiredKey = key;
-        saveState();
+      const hhmm = new Date().toTimeString().slice(0, 5);
+      const stamp = `${today()}_${hhmm}`;
+      const modal = document.getElementById("alarmModal");
+      if (hhmm === db.alarmTime && db.lastFired !== stamp && modal?.classList.contains("hidden")) {
+        db.lastFired = stamp;
+        save();
         openAlarm();
       }
     }, 15000);
+
+    buildAlarmUI();
+    /* PART_3_ALARM_END */
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
     render();
   </script>
 </body>
 </html>
-
