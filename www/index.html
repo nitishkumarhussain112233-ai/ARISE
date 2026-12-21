@@ -1,1 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARISE — RPG Life-OS</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#070912" />
+  <style>
+    :root {
+      --bg: #070912;
+      --card: #101629;
+      --card2: #0b1020;
+      --accent: #38bdf8;
+      --accent2: #a855f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --text: #eef4ff;
+      --muted: #93a4c7;
+      --line: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px 14px 92px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+    h1, h2, h3 { margin: 0 0 8px; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 16px; }
+    p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input, select, textarea, button {
+      border-radius: 10px; border: 1px solid var(--line);
+      padding: 10px 12px; background: var(--card2); color: var(--text); font-size: 14px;
+    }
+    textarea { width: 100%; min-height: 76px; resize: vertical; }
+    button { background: var(--accent); color: #041018; font-weight: 700; border: none; cursor: pointer; }
+    button.ghost { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.ok { background: var(--ok); color: #052010; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(56,189,248,0.14); color: var(--accent); font-size: 12px; font-weight: 700; }
+    .bar-wrap { height: 10px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s ease; }
+    .task { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #090d1b; border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 8px 4px; z-index: 20; }
+    .nav button { background: transparent; color: var(--muted); font-size: 11px; padding: 6px 4px; }
+    .nav button.active { color: var(--accent); }
+    .hidden { display: none; }
+    .modal { position: fixed; inset: 0; background: rgba(3,5,12,0.94); z-index: 50; padding: 18px; overflow: auto; }
+    img.preview { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <section id="tab-home">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <span class="pill" id="rankBadge">RANK E · LVL 1</span>
+          <h1 id="titleText" style="margin-top:6px;">ARISE HUNTER</h1>
+        </div>
+        <button class="ghost" onclick="openAlarm('manual')">Test 2-Stage Alarm</button>
+      </div>
+      <p id="xpMeta">0 / 100 XP · Streak: 0 days</p>
+      <div class="bar-wrap"><div id="xpBar" class="bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h2>Daily Quests</h2>
+        <input type="date" id="datePicker" onchange="render()" />
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <input id="questTitle" placeholder="Quest title..." style="flex:1;min-width:160px;" />
+        <input id="questXp" type="number" value="30" min="5" style="width:76px;" />
+        <button onclick="addQuest()">Add</button>
+      </div>
+      <div id="questList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>75% Challenge Tracker</h2>
+      <p id="rule75Text">Completion: 0%</p>
+      <div class="bar-wrap"><div id="rule75Bar" class="bar" style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <section id="tab-alarm" class="hidden">
+    <div class="card">
+      <h2>2-Stage Alarm & Custom Assets</h2>
+      <p>Stage 1: Quote + Motivation Image/Audio → Stage 2: Accountability Question.</p>
+      <div class="grid2">
+        <div>
+          <label><small>Alarm Time</small></label>
+          <input type="time" id="alarmTime" value="06:00" style="width:100%;" />
+        </div>
+        <div>
+          <label><small>Question Pool</small></label>
+          <select id="qCountSelect" style="width:100%;" onchange="render()">
+            <option value="200">200 Bank Questions</option>
+            <option value="custom">Custom Questions Only</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <label><small>Motivation Quote</small></label>
+        <textarea id="alarmQuote">Arise. Excuses do not build ranks.</textarea>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <label><small>Custom Image</small></label>
+          <input type="file" accept="image/*" onchange="loadMedia(event,'imageData')" />
+        </div>
+        <div>
+          <label><small>Custom Audio</small></label>
+          <input type="file" accept="audio/*" onchange="loadMedia(event,'audioData')" />
+        </div>
+      </div>
+      <img id="imgPreview" class="preview hidden" alt="Motivation" />
+      <div class="row" style="margin-top:10px;">
+        <button onclick="saveAlarmSettings()">Save Alarm</button>
+        <button class="ghost" onclick="openAlarm('manual')">Trigger Now</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add Custom Question</h2>
+      <div class="row">
+        <input id="customQInput" placeholder="Write accountability question..." style="flex:1;min-width:180px;" />
+        <button onclick="addCustomQ()">Add Q</button>
+      </div>
+      <p id="qBankCount" style="margin-top:8px;"></p>
+    </div>
+  </section>
+
+  <section id="tab-rank" class="hidden">
+    <div class="card">
+      <h2>Custom Identity & Leveling</h2>
+      <div class="grid2">
+        <input id="hunterName" placeholder="Hunter Name" />
+        <input id="xpPerLevel" type="number" min="20" value="100" placeholder="XP per Level" />
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button onclick="saveIdentity()">Save Settings</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-backup" class="hidden">
+    <div class="card">
+      <h2>Backup & Restore</h2>
+      <p>Export JSON before uninstalling or switching devices.</p>
+      <div class="row">
+        <button onclick="exportJson()">Export JSON</button>
+        <label class="ghost" style="padding:10px 12px;border-radius:10px;cursor:pointer;">
+          Import JSON <input type="file" accept="application/json" style="display:none;" onchange="importJson(event)" />
+        </label>
+        <button class="danger" onclick="resetAll()">Reset All</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="alarmModal" class="modal hidden">
+    <div class="card">
+      <span class="pill" id="alarmStagePill">STAGE 1 · QUOTE</span>
+      <h2 id="alarmHeading" style="margin-top:8px;">WAKE UP</h2>
+      <p id="alarmQuoteBox" style="color:var(--text);font-size:15px;"></p>
+      <img id="modalImg" class="preview hidden" alt="Quote visual" />
+      <audio id="modalAudio" controls class="hidden" style="width:100%;margin-top:8px;"></audio>
+      <div id="stage2Box" class="hidden" style="margin-top:10px;">
+        <p id="modalQuestion" style="color:var(--accent);font-weight:700;"></p>
+        <textarea id="modalAnswer" placeholder="Write your honest answer to dismiss..."></textarea>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="stageBtn" class="ok" onclick="nextAlarmStage()">Proceed to Question</button>
+        <button class="ghost" onclick="snoozeAlarm()">Snooze 5m</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button id="nav-home" class="active" onclick="switchTab('home')">Quests</button>
+    <button id="nav-alarm" onclick="switchTab('alarm')">Alarm</button>
+    <button id="nav-rank" onclick="switchTab('rank')">Rank</button>
+    <button id="nav-backup" onclick="switchTab('backup')">Backup</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "arise_life_os_v1";
+    const BANK_200 = Array.from({ length: 200 }, (_, i) => [
+      "What is the #1 task you must finish before noon today?",
+      "Which distraction stole your time yesterday and how will you block it?",
+      "Are you acting like your target rank right now? Prove it in one line.",
+      "What uncomfortable habit did you avoid yesterday?",
+      "If today repeats 100 times, will you reach your goal?"
+    ][i % 5] + ` (#${i + 1})`);
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const defaultState = () => ({
+      name: "ARISE HUNTER",
+      xp: 0,
+      xpPerLevel: 100,
+      streak: 0,
+      alarmTime: "06:00",
+      quote: "Arise. Excuses do not build ranks.",
+      imageData: "",
+      audioData: "",
+      customQuestions: [],
+      questsByDate: { [todayStr()]: [] },
+      lastAlarmFiredKey: ""
+    });
+
+    let state = loadState();
+    let alarmStage = 1;
+    let currentQuestion = "";
+
+    function loadState() {
+      try {
+        return { ...defaultState(), ...(JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}) };
+      } catch {
+        return defaultState();
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+    function getRank(level) {
+      if (level >= 25) return "S";
+      if (level >= 15) return "A";
+      if (level >= 9) return "B";
+      if (level >= 5) return "C";
+      if (level >= 2) return "D";
+      return "E";
+    }
+    function addQuest() {
+      const title = document.getElementById("questTitle").value.trim();
+      const xp = Math.max(5, Number(document.getElementById("questXp").value) || 30);
+      const d = document.getElementById("datePicker").value || todayStr();
+      if (!title) return;
+      state.questsByDate[d] = state.questsByDate[d] || [];
+      state.questsByDate[d].push({ id: Date.now(), title, xp, done: false });
+      document.getElementById("questTitle").value = "";
+      saveState();
+    }
+    function toggleQuest(dateKey, id) {
+      const list = state.questsByDate[dateKey] || [];
+      const q = list.find(x => x.id === id);
+      if (!q) return;
+      q.done = !q.done;
+      state.xp = Math.max(0, state.xp + (q.done ? q.xp : -q.xp));
+      saveState();
+    }
+    function loadMedia(ev, field) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state[field] = reader.result; saveState(); };
+      reader.readAsDataURL(file);
+    }
+    function saveAlarmSettings() {
+      state.alarmTime = document.getElementById("alarmTime").value || "06:00";
+      state.quote = document.getElementById("alarmQuote").value.trim() || state.quote;
+      saveState();
+      alert("Alarm settings saved.");
+    }
+    function addCustomQ() {
+      const val = document.getElementById("customQInput").value.trim();
+      if (!val) return;
+      state.customQuestions.push(val);
+      document.getElementById("customQInput").value = "";
+      saveState();
+    }
+    function saveIdentity() {
+      state.name = document.getElementById("hunterName").value.trim() || "ARISE HUNTER";
+      state.xpPerLevel = Math.max(20, Number(document.getElementById("xpPerLevel").value) || 100);
+      saveState();
+      alert("Identity updated.");
+    }
+    function pickQuestion() {
+      const mode = document.getElementById("qCountSelect").value;
+      const pool = mode === "custom" && state.customQuestions.length
+        ? state.customQuestions
+        : BANK_200.concat(state.customQuestions);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    function openAlarm() {
+      alarmStage = 1;
+      currentQuestion = pickQuestion();
+      document.getElementById("alarmModal").classList.remove("hidden");
+      document.getElementById("alarmStagePill").textContent = "STAGE 1 · QUOTE";
+      document.getElementById("alarmHeading").textContent = state.name;
+      document.getElementById("alarmQuoteBox").textContent = state.quote;
+      document.getElementById("stage2Box").classList.add("hidden");
+      document.getElementById("stageBtn").textContent = "Proceed to Question";
+
+      const img = document.getElementById("modalImg");
+      if (state.imageData) { img.src = state.imageData; img.classList.remove("hidden"); } else img.classList.add("hidden");
+
+      const aud = document.getElementById("modalAudio");
+      if (state.audioData) { aud.src = state.audioData; aud.classList.remove("hidden"); aud.play().catch(() => {}); } else aud.classList.add("hidden");
+    }
+    function nextAlarmStage() {
+      if (alarmStage === 1) {
+        alarmStage = 2;
+        document.getElementById("alarmStagePill").textContent = "STAGE 2 · ACCOUNTABILITY";
+        document.getElementById("stage2Box").classList.remove("hidden");
+        document.getElementById("modalQuestion").textContent = currentQuestion;
+        document.getElementById("modalAnswer").value = "";
+        document.getElementById("stageBtn").textContent = "Submit & Dismiss";
+        return;
+      }
+      if (document.getElementById("modalAnswer").value.trim().length < 5) {
+        alert("Write at least 5 characters.");
+        return;
+      }
+      const aud = document.getElementById("modalAudio");
+      aud.pause();
+      state.xp += 15;
+      state.streak += 1;
+      document.getElementById("alarmModal").classList.add("hidden");
+      saveState();
+    }
+    function snoozeAlarm() {
+      document.getElementById("modalAudio").pause();
+      document.getElementById("alarmModal").classList.add("hidden");
+      setTimeout(openAlarm, 5 * 60 * 1000);
+    }
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `arise-backup-${todayStr()}.json`;
+      a.click();
+    }
+    function importJson(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); alert("Imported."); }
+        catch { alert("Invalid JSON."); }
+      };
+      r.readAsText(file);
+    }
+    function resetAll() {
+      if (!confirm("Reset everything?")) return;
+      state = defaultState();
+      saveState();
+    }
+    function switchTab(tab) {
+      ["home", "alarm", "rank", "backup"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+    }
+    function render() {
+      const dp = document.getElementById("datePicker");
+      if (!dp.value) dp.value = todayStr();
+      const d = dp.value;
+      const level = Math.floor(state.xp / state.xpPerLevel) + 1;
+      const into = state.xp % state.xpPerLevel;
+      const rank = getRank(level);
+      document.getElementById("rankBadge").textContent = `RANK ${rank} · LVL ${level}`;
+      document.getElementById("titleText").textContent = state.name;
+      document.getElementById("xpMeta").textContent = `${into} / ${state.xpPerLevel} XP (Total ${state.xp}) · Streak: ${state.streak}`;
+      document.getElementById("xpBar").style.width = Math.min(100, (into / state.xpPerLevel) * 100) + "%";
+
+      const quests = state.questsByDate[d] || [];
+      const doneCount = quests.filter(q => q.done).length;
+      const pct = quests.length ? Math.round((doneCount / quests.length) * 100) : 0;
+      document.getElementById("rule75Text").textContent = `Completion: ${pct}% (${doneCount}/${quests.length}) · ${pct >= 75 ? "TARGET MET" : "NEED 75%+"}`;
+      document.getElementById("rule75Bar").style.width = pct + "%";
+
+      document.getElementById("questList").innerHTML = quests.map(q => `
+        <div class="task">
+          <span style="text-decoration:${q.done ? "line-through" : "none"};opacity:${q.done ? .6 : 1}">${q.title} (+${q.xp} XP)</span>
+          <button onclick="toggleQuest('${d}',${q.id})">${q.done ? "Undo" : "Done"}</button>
+        </div>
+      `).join("") || "<p>No quests for this date.</p>";
+
+      document.getElementById("alarmTime").value = state.alarmTime;
+      document.getElementById("alarmQuote").value = state.quote;
+      document.getElementById("hunterName").value = state.name;
+      document.getElementById("xpPerLevel").value = state.xpPerLevel;
+      document.getElementById("qBankCount").textContent = `Bank: 200 + Custom: ${state.customQuestions.length}`;
+
+      const prev = document.getElementById("imgPreview");
+      if (state.imageData) { prev.src = state.imageData; prev.classList.remove("hidden"); } else prev.classList.add("hidden");
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      const hhmm = now.toTimeString().slice(0, 5);
+      const key = `${todayStr()}_${hhmm}`;
+      if (hhmm === state.alarmTime && state.lastAlarmFiredKey !== key && document.getElementById("alarmModal").classList.contains("hidden")) {
+        state.lastAlarmFiredKey = key;
+        saveState();
+        openAlarm();
+      }
+    }, 15000);
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+    render();
+  </script>
+</body>
+</html>
 
