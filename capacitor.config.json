@@ -1,5 +1,8 @@
 {
   "appId": "com.arise.rpgtasks",
   "appName": "ARISE",
-  "webDir": "www"
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
 }
